@@ -1318,6 +1318,15 @@ button,
 #productModal .detail-related-card span{color:#a63d48;font-weight:800}
 @media(max-width:760px){#productModal .product-detail{padding:75px 18px 20px;grid-template-columns:1fr;gap:8px}#productModal .product-detail-image{grid-column:1;grid-row:1;min-height:290px;padding:12px}#productModal .product-detail-image img{height:310px}#productModal .product-detail-info{grid-column:1;grid-row:2;padding:12px 0}#productModal .detail-close{top:18px;left:16px}#productModal .detail-breadcrumb{top:28px;right:18px;max-width:75%;font-size:11px}#productModal .detail-related-grid{grid-template-columns:repeat(2,minmax(0,1fr))}#productModal .detail-recommendations{padding:0 18px}#productModal .detail-related-card img{height:145px}}
 
+
+/* Full-width advertisements and balanced RTL header */
+.topbar .topbar-inner{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2fr) minmax(0,1fr);gap:4px 0;max-width:none;padding:8px max(8px,env(safe-area-inset-right)) 6px max(8px,env(safe-area-inset-left));direction:rtl}
+.topbar .header-side{display:flex;align-items:center;gap:2px;min-width:0}.topbar .header-right{grid-column:1;justify-content:flex-start}.topbar .header-left{grid-column:3;justify-content:flex-end}
+.topbar .brand{grid-column:2;grid-row:1;justify-content:center;text-align:center;min-width:0;gap:5px}.topbar .brand>div{min-width:0}.topbar .brand-name{font-size:clamp(18px,5vw,30px);overflow-wrap:anywhere}.topbar .brand-en{font-size:clamp(7px,1.7vw,10px);overflow-wrap:anywhere}.topbar .store-logo-img{width:auto;height:clamp(44px,8vw,70px);max-width:100%;border-radius:0}.topbar .store-logo-img.show+div{display:none}
+.topbar .header-icon{position:relative;display:inline-flex;align-items:center;justify-content:center;width:clamp(34px,10vw,46px);height:44px;padding:0;border:0;background:transparent;color:var(--ink);box-shadow:none;border-radius:8px;flex-shrink:0}.topbar .header-icon svg{width:23px;height:23px;pointer-events:none}.topbar .header-icon:focus-visible{outline:2px solid var(--gold);outline-offset:-2px}.topbar .header-icon:active{transform:scale(.94)}.topbar .cart-count{position:absolute;top:1px;right:0;min-width:16px;height:16px;font-size:10px;padding:0 3px}
+.topbar .main-nav{grid-row:2;grid-column:1/3;order:0;width:100%;justify-content:flex-start;border:0;background:transparent;padding:0}.header-notifications{grid-row:2;grid-column:3;justify-self:end;position:relative}.header-notifications .notifications-panel{z-index:60}.header-notifications .header-icon{height:34px}
+#shop{scroll-margin-top:145px}
+#adSection{width:100%;max-width:none;margin:15px 0 22px;padding:0}#adLink{display:block}#adWrap{width:100%;border:0;border-radius:0;box-shadow:none;min-height:0;overflow:hidden;position:relative}#adWrap img,#adWrap video{display:block;width:100%;height:auto;min-height:0;max-height:none;aspect-ratio:auto;object-fit:contain}#adWrap .ad-slide{display:none}#adWrap .ad-slide.active{display:block!important;animation:adEnterRTL .65s ease both}#adWrap .ad-slide.leaving{display:block!important;position:absolute;inset:0;animation:adExitRTL .65s ease both;pointer-events:none}@keyframes adEnterRTL{from{transform:translateX(100%)}to{transform:translateX(0)}}@keyframes adExitRTL{from{transform:translateX(0)}to{transform:translateX(-100%)}}@media(prefers-reduced-motion:reduce){#adWrap .ad-slide.active,#adWrap .ad-slide.leaving{animation:none}#adWrap .ad-slide.leaving{visibility:hidden}}
 </style>
 </head>
 
@@ -1333,19 +1342,11 @@ button,
 <div id="customBackground"></div><div id="watermark"></div>
 
 <header class="topbar"><div class="topbar-inner">
-  <div class="brand"><img id="headerStoreLogo" class="store-logo-img" alt="شعار المتجر"><div><div id="storeBrandName" class="brand-name">الشعيبي</div><div id="storeBrandEn" class="brand-en">ALSHUAIIBE STORE</div></div></div>
-  <nav class="main-nav" id="mainNav">
-    <button class="active" onclick="goShop()">المتجر</button>
-    <button onclick="scrollSection('bundlesSection')">الباقات</button>
-    <button onclick="scrollSection('about')">من نحن</button>
-    <button id="favoriteNav" style="display:none" onclick="showFavorites()">❤️ المفضلة</button>
-    <button onclick="openMyOrders()">📦 تتبع الطلب</button>
-  </nav>
-  <div class="header-actions">
-    <button class="round-btn" onclick="toggleNotifications()">🔔<span id="notificationDot" class="notification-dot"></span></button>
-    <div id="notificationsPanel" class="notifications-panel"><h4 style="margin:0 0 9px">الإشعارات</h4><div id="notificationsList">لا توجد إشعارات.</div></div>
-    <button class="cart-btn" onclick="openCart()">🛍️ السلة <span id="cartCount" class="cart-count">0</span></button>
-  </div>
+<div class="header-side header-right"><button type="button" class="header-icon" aria-label="السلة" title="السلة" onclick="openCart()" ><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3h2l2.4 12h12l2-8H6"/><circle cx="9" cy="20" r="1"/><circle cx="18" cy="20" r="1"/></svg><span id="cartCount" class="cart-count">0</span></button><button type="button" class="header-icon" aria-label="المفضلة" title="المفضلة" onclick="showFavorites()" id="favoriteNav"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.8 8.5c0 4-8.8 10-8.8 10s-8.8-6-8.8-10a4.8 4.8 0 0 1 8.8-2.6 4.8 4.8 0 0 1 8.8 2.6Z"/></svg></button></div>
+<div class="brand"><img id="headerStoreLogo" class="store-logo-img" alt="شعار المتجر"><div><div id="storeBrandName" class="brand-name">الشعيبي</div><div id="storeBrandEn" class="brand-en">ALSHUAIIBE STORE</div></div></div>
+<div class="header-side header-left"><button type="button" class="header-icon" aria-label="تتبع الطلب" title="تتبع الطلب" onclick="openMyOrders()" ><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3 7 9-4 9 4v10l-9 4-9-4Z M3 7l9 4 9-4 M12 11v10 M7.5 5l9 4"/></svg></button><button type="button" class="header-icon" aria-label="البحث" title="البحث" onclick="openHeaderSearch()" id="headerSearch"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="10.8" cy="10.8" r="6.8"/><path d="m16 16 4.5 4.5"/></svg></button></div>
+<nav class="main-nav" id="mainNav"><button class="active" onclick="goShop()">المتجر</button><button onclick="scrollSection('bundlesSection')">الباقات</button><button onclick="scrollSection('about')">من نحن</button></nav>
+<div class="header-notifications"><button type="button" class="header-icon round-btn" aria-label="الإشعارات" title="الإشعارات" onclick="toggleNotifications()" ><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4"/></svg><span id="notificationDot" class="notification-dot"></span></button><div id="notificationsPanel" class="notifications-panel"><h4 style="margin:0 0 9px">الإشعارات</h4><div id="notificationsList">لا توجد إشعارات.</div></div></div>
 </div></header>
 
 <section class="hero">
@@ -1362,7 +1363,7 @@ button,
 
 <div class="sunrise"><svg viewBox="0 0 200 85" fill="none" stroke="currentColor"><path d="M100 70 A45 45 0 0 1 10 70"/><path d="M20 74 Q60 60 100 74 Q140 60 180 74"/><circle cx="70" cy="58" r="2" fill="currentColor"/><circle cx="130" cy="58" r="2" fill="currentColor"/></svg></div>
 
-<section id="adSection" class="ad-section"><a id="adLink" target="_blank"><div id="adWrap" class="ad-wrap"></div></a></section>
+<section id="adSection" class="ad-section"><a id="adLink" target="_blank" rel="noopener noreferrer"><div id="adWrap" class="ad-wrap"></div></a></section>
 
 <!-- NEW: GIFT STRIP -->
 <section id="giftStrip" class="gift-strip">
@@ -1597,6 +1598,7 @@ function getStoreEyebrow(){return generalSettings.storeEyebrow||("متجر "+get
 function getStoreLogo(){return generalSettings.logoUrl||""}
 function scrollSection(id){$(id)?.scrollIntoView({behavior:"smooth"})}
 function goShop(){activeCategory="الكل";renderCategoryFilters();renderProducts();scrollSection("shop")}
+function openHeaderSearch(){if(generalSettings.enableSearch===false)return;activeCategory="الكل";renderCategoryFilters();renderProducts();const input=$("searchInput");input.focus({preventScroll:true});input.scrollIntoView({behavior:"smooth",block:"center"});}
 function showFavorites(){activeCategory="__favorites__";renderCategoryFilters();renderProducts();scrollSection("shop")}
 
 function isIOSDevice(){return /iPad|iPhone|iPod/i.test(navigator.userAgent)||(navigator.platform==="MacIntel"&&navigator.maxTouchPoints>1)}
@@ -1737,7 +1739,7 @@ function applySettings(){
   const wm=designSettings.watermarkUrl||"";if(wm){$("watermark").style.backgroundImage=`url("${wm}")`;$("watermark").style.backgroundSize="180px auto";$("watermark").style.opacity=String(designSettings.watermarkOpacity??.1);$("watermark").style.display="block"}else $("watermark").style.display="none";
   $("heroTitle").textContent=generalSettings.sloganTitle||"صُنعت لمن يبحث عن الاختلاف";$("heroDesc").textContent=generalSettings.sloganDesc||"اكتشف تشكيلتنا المختارة بعناية.";$("aboutText").textContent=generalSettings.aboutText||(getStoreEyebrow()+"، وجهتك للمنتجات المختارة بعناية.");
   const wa=generalSettings.whatsapp||"";if(wa){$("whatsappButton").href="https://wa.me/"+wa.replace(/\D/g,"");$("whatsappButton").style.display="inline-flex"}else $("whatsappButton").style.display="none";
-  const es=generalSettings.enableSearch!==false,eo=generalSettings.enableSort!==false;$("searchWrap").style.display=es?"block":"none";$("sortWrap").style.display=eo?"block":"none";$("tools").style.display=(es||eo)?"flex":"none";$("favoriteNav").style.display=generalSettings.featureWish!==false?"inline-block":"none";$("reviewsSection").style.display=generalSettings.featureReviews===false?"none":"block";
+  const es=generalSettings.enableSearch!==false,eo=generalSettings.enableSort!==false;$("headerSearch").style.display=es?"inline-flex":"none";$("searchWrap").style.display=es?"block":"none";$("sortWrap").style.display=eo?"block":"none";$("tools").style.display=(es||eo)?"flex":"none";$("favoriteNav").style.display=generalSettings.featureWish!==false?"inline-flex":"none";$("reviewsSection").style.display=generalSettings.featureReviews===false?"none":"block";
   $("giftStrip").style.display=giftSettings.enabled===false?"none":"grid";
   applyStoreIdentity();applySEO();renderSocials();renderFooterInfo();renderCheckoutPaymentMethods();setupPWA();renderAdvertisement()
 }
@@ -1873,7 +1875,7 @@ function renderAdvertisement(){
 
   section.style.display="block";
   const link=adSettings.link||adSettings.url||adSettings.linkUrl||adSettings.link_url||adSettings.targetUrl||adSettings.target_url||adSettings.clickUrl||adSettings.click_url||"";
-  if(link){linkEl.href=link;linkEl.style.pointerEvents="auto";}else{linkEl.removeAttribute("href");linkEl.style.pointerEvents="none";}
+  if(link){linkEl.href=link;linkEl.style.pointerEvents="auto";}else{linkEl.removeAttribute("href");linkEl.style.pointerEvents="auto";}
 
   let type=String(adSettings.type||adSettings.mediaType||adSettings.media_type||"").toLowerCase();
   if(!type){
@@ -1892,7 +1894,11 @@ function renderAdvertisement(){
     adTimer=setInterval(()=>{
       const slides=wrap.querySelectorAll(".ad-slide");
       if(slides.length<2)return;
-      slides[c].classList.remove("active");
+      slides.forEach(slide=>slide.classList.remove("leaving"));
+      const previous=slides[c];
+      previous.classList.remove("active");
+      previous.classList.add("leaving");
+      setTimeout(()=>previous.classList.remove("leaving"),650);
       c=(c+1)%slides.length;
       slides[c].classList.add("active");
     },3500);
