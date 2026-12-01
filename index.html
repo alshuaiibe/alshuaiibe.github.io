@@ -1415,7 +1415,7 @@ html,body{overflow-x:clip!important} .topbar{position:fixed!important;top:0;righ
 </style><style>
 #categoryPageHead[hidden]{display:none!important}body.category-page :is(.slogan-strip,#adSection,#giftStrip,#bundlesSection,#about,#reviewsSection,.store-footer){display:none!important}body.category-page #shop>.section-head{display:none!important}body.category-page #shop{min-height:75vh;padding-top:16px}body.category-page #productsArea .category-preview-head{display:none}#categoryPageHead{margin-bottom:14px;color:var(--ink)}#categoryBack{display:flex;align-items:center;gap:12px;border:0;background:transparent;color:inherit;font:inherit;min-height:44px;padding:0 4px}#categoryBack svg{width:20px;height:20px}#categoryPageTitle{font-size:21px;margin:10px 0 4px}#categoryPageCount{font-size:13px;color:var(--ink-soft)}#categoryPageLinks{display:flex;gap:7px;overflow-x:auto;scrollbar-width:none;margin-top:14px;padding-bottom:4px}#categoryPageLinks button{flex:none;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:999px;padding:8px 13px;font:inherit;font-size:12px}body.category-page #tools{display:flex;flex-wrap:wrap;gap:8px}body.category-page #searchWrap{width:100%;flex:1 0 100%}body.category-page #searchInput{width:100%;box-sizing:border-box}body.category-page #sortWrap{margin-inline-start:auto}
 </style>
-</head>
+<style>.add-btn.quick-added{background:#258344!important;color:#fff!important;border-color:#258344!important}</style></head>
 
 <body>
 <div id="storeSplash" class="hide" aria-hidden="true"><div class="splash-inner"><img id="splashLogo" alt=""></div></div>
@@ -2417,7 +2417,7 @@ function productCard(product,index=0){
       ${generalSettings.featureWish!==false?`<button class="favorite-btn" onclick="toggleFavorite('${product.id}',event)">${fav?"❤️":"🤍"}</button>`:""}
       ${discount>0?`<span class="discount-badge">خصم ${discount}%</span>`:""}${product.is_new?`<span class="new-badge">جديد</span>`:""}${out?`<div class="out-layer">نفدت الكمية</div>`:""}
     </div><h3>${escapeHTML(product.name)}</h3><div class="price-row"><span class="price">${final.toFixed(2)} ${escapeHTML(storeCurrency())}</span>${discount>0?`<span class="old-price">${price.toFixed(2)}</span>`:""}</div>
-    <button class="add-btn" ${out?"disabled":""} onclick="quickAdd('${product.id}')">${out?"غير متوفر":"أضف للسلة"}</button>
+    <button class="add-btn" ${out?"disabled":""} type="button" onclick="quickAdd('${product.id}',event)">${out?"غير متوفر":"أضف للسلة"}</button>
     <button class="gift-btn" ${out?"disabled":""} onclick="openGiftBuilder('${product.id}')">🎁 شراء كهدية</button>
   </article>`
 }
@@ -3072,7 +3072,33 @@ window.addEventListener(
 
 });
 
-function quickAdd(productId){const p=products.find(x=>String(x.id)===String(productId));if(!p){toast("المنتج غير موجود");return}if(p.colors?.length||p.sizes?.length){openProduct(productId);return}addCartItem(p,null,null,{}, {stay:$("productModal").classList.contains("show")})}
+// Lightweight cart flight: animate only transform and opacity, never the layout.
+function flyProductToCart(image, source){
+ if(!image || !image.complete || !image.naturalWidth || !image.animate || matchMedia('(prefers-reduced-motion: reduce)').matches)return;
+ const target=$('productModal').classList.contains('show')?document.querySelector('.detail-tools [aria-label="السلة"]'):document.querySelector('.header-right [aria-label="السلة"]');
+ if(!target)return;
+ const r=image.getBoundingClientRect(), t=target.getBoundingClientRect();
+ if(!r.width||!r.height||!t.width||!t.height)return;
+ const size=Math.min(88,r.width,r.height), x=r.left+r.width/2, y=Math.max(40,Math.min(innerHeight-40,r.top+r.height/2));
+ const dx=t.left+t.width/2-x,dy=t.top+t.height/2-y;
+ const ghost=document.createElement('img');ghost.src=image.currentSrc||image.src;ghost.alt='';ghost.setAttribute('aria-hidden','true');
+ Object.assign(ghost.style,{position:'fixed',left:(x-size/2)+'px',top:(y-size/2)+'px',width:size+'px',height:size+'px',objectFit:'contain',borderRadius:'12px',background:'#fff',boxShadow:'0 4px 14px #0002',pointerEvents:'none',zIndex:'2147483647',margin:'0'});
+ document.body.append(ghost);
+ try{const animation=ghost.animate([{transform:'translate(0,0) rotate(0deg) scale(1)',opacity:1},{transform:`translate(${dx*.25-35}px,${dy*.25-45}px) rotate(-180deg) scale(.88)`,offset:.3,opacity:1},{transform:`translate(${dx*.75+22}px,${dy*.75-20}px) rotate(180deg) scale(.55)`,offset:.72,opacity:1},{transform:`translate(${dx}px,${dy}px) rotate(360deg) scale(.12)`,opacity:0}],{duration:850,easing:'cubic-bezier(.25,.65,.35,1)'});animation.onfinish=()=>{ghost.remove();target.animate([{transform:'scale(1)'},{transform:'scale(1.18)'},{transform:'scale(1)'}],{duration:240});};animation.oncancel=()=>ghost.remove();setTimeout(()=>ghost.remove(),1200);}catch(e){ghost.remove();}
+}
+const quickFeedbackTimers=new WeakMap();
+function quickAdd(productId,event){
+ event?.stopPropagation();const button=event?.currentTarget;
+ const p=products.find(x=>String(x.id)===String(productId));if(!p){toast('المنتج غير موجود');return;}
+ // Keep variant selection explicit without opening the product details screen.
+ const choose=(values,label)=>{if(!Array.isArray(values)||!values.length)return null;if(values.length===1)return values[0];const answer=window.prompt(label+'\n'+values.map((v,i)=>`${i+1}. ${v}`).join('\n'));if(answer===null)return undefined;const n=Number(answer);if(!Number.isInteger(n)||n<1||n>values.length){toast('اختر رقمًا صحيحًا');return undefined;}return values[n-1];};
+ const color=choose(p.colors,'اختر اللون');if(color===undefined)return;const size=choose(p.sizes,'اختر الحجم');if(size===undefined)return;
+ const image=button?.closest('.product-card')?.querySelector('.product-image img');
+ if(!addCartItem(p,color,size,{}, {stay:true}))return;
+ flyProductToCart(image,button);
+ if(button){clearTimeout(quickFeedbackTimers.get(button));button.classList.add('quick-added');button.textContent='✓ تمت الإضافة';quickFeedbackTimers.set(button,setTimeout(()=>{button.classList.remove('quick-added');button.textContent='أضف للسلة';},1800));}
+}
+
 function syncDetailFavorite(){if(!currentProduct)return;const active=favorites.includes(currentProduct.id);for(const id of ['detailFavorite','detailTopFavorite'])$(id).setAttribute('aria-pressed',String(active))}
 function updateDetailTotal(){if(!currentProduct)return;const p=currentProduct;$("detailTotal").textContent=(Number(p.price||0)*(1-Number(p.discount||0)/100)*detailQuantity).toFixed(2)+' '+storeCurrency()}
 function contactDetail(){if(!currentProduct)return;const n=String(generalSettings.whatsapp||'').replace(/\D/g,'');if(!n){toast('رقم واتساب غير محدد');return}window.location.assign('https://wa.me/'+n+'?text='+encodeURIComponent('استفسار عن المنتج: '+currentProduct.name))}
@@ -3123,6 +3149,7 @@ function addCurrentProduct(){
  if(!currentProduct)return;
  const c=document.querySelector("#modalColors .active")?.textContent?.trim()||null,z=document.querySelector("#modalSizes .active")?.textContent?.trim()||null;
  if(!addCartItem(currentProduct,c,z,{}, {stay:true,quantity:detailQuantity}))return;
+ flyProductToCart($("modalProductImage"));
  const button=$("modalAddButton");clearTimeout(detailFeedbackTimer);button.classList.add("detail-added");button.textContent="✓ تمت الإضافة";
  detailFeedbackTimer=setTimeout(()=>{button.classList.remove("detail-added");if(!button.disabled)button.textContent="أضف إلى السلة";},2200);
 }
