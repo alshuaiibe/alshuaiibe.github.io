@@ -400,7 +400,7 @@ main{max-width:1500px;margin:auto;padding:18px 14px 80px}.card{margin-bottom:16p
 <section id="recommend" class="page hidden"><div class="card"><h2>اقتراحات المنتجات</h2><div class="grid3"><select id="relFrom"></select><select id="relTo"></select><select id="relType"><option value="recommended">قد يعجبك</option><option value="complements">يكمل هذا المنتج</option><option value="frequently_bought">يُشترى معه</option></select></div><button class="btn" onclick="saveRelation()">ربط المنتجات</button></div><div id="relationsList" class="card"></div></section>
 
 
-<section id="ads" class="page hidden">
+<section id="ads" class="page hidden"><div class="card"><h2>الشاشات الإعلانية الثلاث</h2><p class="note">إضافة أو استبدال أو حذف الصور لكل شاشة بشكل مستقل.</p><div id="promoEditor"></div><p id="promoStatus" role="status"></p></div>
   <div class="card">
     <h2>🖼️ شاشة الإعلانات</h2>
     <p class="note">تحكم كامل بالإعلان: تشغيل/إيقاف، نوع العرض، المقاسات، الرابط والصور أو الفيديو.</p>
@@ -3830,7 +3830,12 @@ async function saveFooterSettings(){
 
 /* ================= GENERAL SETTINGS ================= */
 
+
+let promoBusy=false;
+function renderPromoEditor(){const root=$("promoEditor");if(!root||promoBusy)return;root.replaceChildren();const data=settingsRows.find(x=>x.id==="promo_blocks")?.data||{};for(const [key,label] of [["wide","الإعلان المستطيل"],["right","المربع الأيمن"],["left","المربع الأيسر"]]){const box=document.createElement("div");box.className="card";const h=document.createElement("h3");h.textContent=label;box.append(h);const urls=Array.isArray(data[key])?data[key]:[];const picker=(multiple,handler)=>{const input=document.createElement("input");input.type="file";input.accept="image/jpeg,image/png,image/webp,image/gif";input.multiple=multiple;input.onchange=()=>handler(Array.from(input.files));return input;};const button=(label,fn)=>{const b=document.createElement("button");b.type="button";b.className="btn";b.textContent=label;b.onclick=fn;return b;};const add=picker(true,files=>updatePromo(key,"add",-1,files));box.append(add);urls.forEach((url,i)=>{const line=document.createElement("div");const img=document.createElement("img");if(typeof url==="string"&&/^https:\/\//i.test(url))img.src=url;img.style.cssText="width:100px;height:80px;object-fit:cover;border-radius:8px";img.alt="صورة الإعلان";const replace=picker(false,files=>updatePromo(key,"replace",i,files));line.append(img,button("استبدال",()=>replace.click()),button("حذف",()=>{if(confirm("حذف هذه الصورة؟"))updatePromo(key,"delete",i,[])}));replace.hidden=true;line.append(replace);box.append(line);});root.append(box);}}
+async function updatePromo(key,action,index,files){if(promoBusy||(!files.length&&action!=="delete"))return;const status=$("promoStatus");if(files.some(f=>!/^image\/(jpeg|png|webp|gif)$/.test(f.type)||f.size>10*1024*1024)){status.textContent="اختر صوراً مدعومة بحجم لا يتجاوز 10 ميغابايت";return;}promoBusy=true;$("promoEditor").querySelectorAll("button,input").forEach(e=>e.disabled=true);try{status.textContent="جارٍ الحفظ…";const {data,error}=await db.from("settings").select("data").eq("id","promo_blocks").maybeSingle();if(error)throw error;const next={...(data?.data||{})};const urls=Array.isArray(next[key])?[...next[key]]:[];if(action==="delete")urls.splice(index,1);else{const uploaded=[];for(const file of files)uploaded.push(await uploadMediaFile(file,"promo-blocks/"+key));if(action==="replace")urls.splice(index,1,uploaded[0]);else urls.push(...uploaded);}next[key]=urls;await saveSetting("promo_blocks",next);const existing=settingsRows.find(x=>x.id==="promo_blocks");if(existing)existing.data=next;else settingsRows.push({id:"promo_blocks",data:next});status.textContent="تم الحفظ بنجاح";}catch(e){console.error(e);status.textContent="تعذر الحفظ: "+(e.message||"خطأ غير متوقع");}finally{promoBusy=false;renderPromoEditor();}}
 function fillSimpleSettings(){
+ renderPromoEditor();
   $("setStoreCurrency").value=storeCurrency();
   $("setStoreName").value=generalSettings.storeName||"الشعيبي";
   $("setStoreNameEn").value=generalSettings.storeNameEn||"ALSHUAIIBE STORE";
@@ -3993,5 +3998,3 @@ async function startAdmin(){try{await db.auth.signOut({scope:"local"})}catch{};$
 db.auth.onAuthStateChange(event=>{if(event==="SIGNED_OUT"){$("app").classList.add("hidden");$("login").classList.remove("hidden")}})
 startAdmin();
 </script>
-</body>
-</html>
