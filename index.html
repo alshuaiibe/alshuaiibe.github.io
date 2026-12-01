@@ -1368,6 +1368,12 @@ body:has(#giftModal.show){overflow:hidden}
 #categoryFilters .category-label{overflow-wrap:anywhere}
 @media(max-width:900px){#categoryFilters{grid-template-columns:repeat(6,minmax(0,1fr))}}
 @media(max-width:640px){#categoryFilters{grid-template-columns:repeat(5,minmax(0,1fr));gap:18px 8px}#categoryFilters button{font-size:11px}}
+
+#productsArea .category-preview-head{display:flex;align-items:center;justify-content:space-between;gap:10px;border-bottom:1px solid var(--line);padding:0 2px 8px;margin-bottom:16px;}
+#productsArea .category-preview-head .ibraq-category-title{margin:0!important;padding:0!important;border:0!important;min-width:0;overflow-wrap:anywhere;}
+#productsArea .category-view-all{display:inline-flex;align-items:center;gap:5px;flex-shrink:0;min-height:44px;padding:5px 4px;border:0;background:transparent;color:var(--ink);font-size:13px;font-weight:700;white-space:nowrap;}
+#productsArea .category-view-all:focus-visible{outline:2px solid var(--gold);outline-offset:2px;}
+#productsArea .ibraq-category-group{scroll-margin-top:120px;}
 </style>
 </head>
 
@@ -2397,7 +2403,7 @@ function renderProducts(){
   const unmatched=list.filter(p=>!used.has(String(p.id)));
   if(unmatched.length) groups.push({name:"جميع المنتجات",font:null,items:unmatched});
 
-  $("productsArea").innerHTML=groups.map(g=>groupHTML(g.name,g.items,g.font)).join("");
+  $("productsArea").innerHTML=groups.map((g,i)=>groupHTML(g.name,g.items,g.font,i)).join("");
   requestAnimationFrame(()=>{centerInitialProductRows();document.querySelectorAll("#productsArea .product-row").forEach(r=>syncFlow(r.id));});
 }
 function productCard(product,index=0){
@@ -2412,23 +2418,31 @@ function productCard(product,index=0){
     <button class="gift-btn" ${out?"disabled":""} onclick="openGiftBuilder('${product.id}')">🎁 شراء كهدية</button>
   </article>`
 }
-function groupHTML(name,items,font){
-  return `
-  <div class="category-group ibraq-category-group">
-
-    <h3
-      class="category-title ibraq-category-title"
-      style="font-family:${font||"var(--product-font)"}"
-    >
-      ${escapeHTML(name)}
-    </h3>
-
-    <div class="ibraq-products-grid">
-      ${items.map((p,i)=>productCard(p,i)).join("")}
+const expandedProductGroups=new Set();
+function groupHTML(name,items,font,index=null){
+  const key=JSON.stringify([index,name]);
+  const limited=index!==null && items.length>4;
+  const expanded=limited && expandedProductGroups.has(key);
+  const visible=limited&&!expanded?items.slice(0,4):items;
+  return `<div class="category-group ibraq-category-group" data-preview-key="${escapeHTML(key)}">
+    <div class="category-preview-head">
+      <h3 class="category-title ibraq-category-title" style="font-family:${escapeHTML(font||"var(--product-font)")}">${escapeHTML(name)}</h3>
+      ${limited?`<button type="button" class="category-view-all" aria-expanded="${expanded}" aria-controls="category-preview-${index}" onclick="toggleCategoryPreview(this)"><span>${expanded?"عرض أقل":"عرض الكل"}</span><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${expanded?'M6 15l6-6 6 6':'M15 6l-6 6 6 6'}"/></svg></button>`:""}
     </div>
-
-  </div>
-  `;
+    <div class="ibraq-products-grid" ${index!==null?`id="category-preview-${index}"`:""}>${visible.map((p,i)=>productCard(p,i)).join("")}</div>
+  </div>`;
+}
+function toggleCategoryPreview(button){
+  const key=button.closest('.ibraq-category-group').dataset.previewKey;
+  const wasExpanded=expandedProductGroups.has(key);
+  if(wasExpanded) expandedProductGroups.delete(key); else expandedProductGroups.add(key);
+  renderProducts();
+  const group=Array.from(document.querySelectorAll('#productsArea [data-preview-key]')).find(el=>el.dataset.previewKey===key);
+  if(group){
+    const next=group.querySelector('.category-view-all');
+    if(next) next.focus({preventScroll:true});
+    if(wasExpanded) group.scrollIntoView({block:'start',behavior:'auto'});
+  }
 }
 
 const flowResizeTimers=new Map();
