@@ -1691,7 +1691,7 @@ function bottomNavigate(toCategories){
   $(toCategories?"bottomCategories":"bottomShop").setAttribute("aria-current","page");
   if(toCategories)$("shop").scrollIntoView({behavior,block:"start"});else window.scrollTo({top:0,behavior});
 }
-function goShop(){exitCategoryForNavigation();activeCategory="الكل";renderCategoryFilters();renderProducts();scrollSection("shop")}
+function goShop(){exitCategoryForNavigation();activeCategory="الكل";renderCategoryFilters();renderProducts();window.scrollTo({top:0,behavior:"smooth"})}
 function openHeaderSearch(){if(generalSettings.enableSearch===false)return;exitCategoryForNavigation();activeCategory="الكل";renderCategoryFilters();renderProducts();const input=$("searchInput");input.focus({preventScroll:true});input.scrollIntoView({behavior:"smooth",block:"center"});}
 function showFavorites(){exitCategoryForNavigation();activeCategory="__favorites__";renderCategoryFilters();renderProducts();scrollSection("shop")}
 
@@ -1734,8 +1734,7 @@ async function fetchSettings(){
   designSettings=docs.find(x=>x.id==="design")?.data||{};
   adSettings=docs.find(x=>x.id==="ads")?.data||{};
   giftSettings=docs.find(x=>x.id==="gifts")?.data||{};
-  promoSettings=docs.find(x=>x.id==="promo_blocks")?.data||{};
-  renderAdvertisement();renderBundles();
+  renderAdvertisement();
   applySettings();
 }
 function applyStoreIdentity(){
@@ -1761,6 +1760,25 @@ function applyStoreIdentity(){
   sl.src=splashLogoUrl;
 }
 let promoSettings={};
+let promoReadPending=null;
+function refreshPromoBlocks(){
+ if(promoReadPending)return promoReadPending;
+ promoReadPending=(async()=>{
+  for(let attempt=0;attempt<2;attempt++){
+   const result=await publicStoreRead("settings",{select:"id,data",id:"eq.promo_blocks"});
+   if(!result.error){
+    const record=result.data.find(row=>row.id==="promo_blocks");
+    if(!record){console.warn("promo_blocks: missing or not readable by public role");return;}
+    let data=record.data;
+    if(typeof data==="string"){try{data=JSON.parse(data)}catch(error){console.error("Invalid promo data",error);return;}}
+    promoSettings=data&&typeof data==="object"?data:{};
+    renderBundles();return;
+   }
+   console.warn("Promo read failed",result.error);
+  }
+ })().finally(()=>{promoReadPending=null});
+ return promoReadPending;
+}
 function applySettings(){
   window.dispatchEvent(new Event("store-float-settings"));
   const colors=designSettings.colors||generalSettings.colors||{},root=document.documentElement;
@@ -2039,7 +2057,7 @@ async function publicStoreRead(table,params){
     const url=new URL(SUPABASE_URL+"/rest/v1/"+table);
     for(const [key,value] of Object.entries(params))url.searchParams.set(key,value);
     const data=await Promise.race([
-      (async()=>{const response=await fetch(url,{headers:{apikey:SUPABASE_KEY,Accept:"application/json"},signal:controller.signal});if(!response.ok)throw new Error("HTTP "+response.status);const rows=await response.json();if(!Array.isArray(rows))throw new Error("Invalid catalog response");return rows;})(),
+      (async()=>{const response=await fetch(url,{headers:{apikey:SUPABASE_KEY,Accept:"application/json"},cache:"no-store",signal:controller.signal});if(!response.ok)throw new Error("HTTP "+response.status);const rows=await response.json();if(!Array.isArray(rows))throw new Error("Invalid catalog response");return rows;})(),
       new Promise((_,reject)=>{timer=setTimeout(()=>{controller.abort();reject(new Error("Request timeout"));},10000);})
     ]);
     return {data,error:null};
@@ -2219,12 +2237,13 @@ function isBundleProduct(p){
 let promoTimers=[];let promoSignature=null;
 function renderBundles(){
  const section=$("bundlesSection"),row=$("bundlesRow");
+ if(!section||!row)return;
  const slots=["wide","right","left"].map(k=>{const values=Array.isArray(promoSettings[k])?promoSettings[k]:[promoSettings[k]];return [...new Set(values.map(v=>typeof v==="string"?v:v?.url||v?.image_url||v?.src||"").map(v=>String(v).trim()).filter(v=>/^https?:\/\//i.test(v)))];});
  const signature=JSON.stringify(slots);if(signature===promoSignature)return;promoSignature=signature;
  promoTimers.forEach(clearInterval);promoTimers=[];row.replaceChildren();section.hidden=!slots.some(x=>x.length);
  slots.forEach((urls,i)=>{if(!urls.length)return;const box=document.createElement("div");box.className="promo-slot promo-"+["wide","right","left"][i];row.append(box);
- const imgs=urls.map((url,j)=>{const img=document.createElement("img");img.loading=j===0?"eager":"lazy";img.decoding="async";img.src=url;img.alt="إعلان المتجر";img.className=j===0?"active":"";box.append(img);return img;});
- let index=0;if(imgs.length>1)promoTimers.push(setInterval(()=>{if(document.hidden)return;imgs[index].classList.remove("active");index=(index+1)%imgs.length;imgs[index].classList.add("active");},4500+i*500));
+ const imgs=urls.map((url,j)=>{const img=document.createElement("img");img.loading="eager";img.decoding="async";img.src=url;img.alt="إعلان المتجر";img.className=j===0?"active":"";img.addEventListener("error",()=>console.warn("Promo image unavailable",i,j));box.append(img);return img;});
+ let index=0;if(imgs.length>1)promoTimers.push(setInterval(()=>{if(document.hidden)return;const next=imgs.findIndex((img,j)=>j!==index&&img.complete&&img.naturalWidth>0&&((j-index+imgs.length)%imgs.length===1));const fallback=imgs.findIndex((img,j)=>j!==index&&img.complete&&img.naturalWidth>0);const target=next>=0?next:fallback;if(target<0)return;imgs[index].classList.remove("active");index=target;imgs[index].classList.add("active");},4500+i*500));
  });
 }
 
@@ -3744,6 +3763,7 @@ async function initializeStore(){
   const initialCount=cart.reduce((n,i)=>n+Number(i.qty||0),0);
   $("cartCount").textContent=String(initialCount);$("bottomCartCount").textContent=String(initialCount);$("bottomCartCount").hidden=!initialCount;
   renderSkeletons();
+  refreshPromoBlocks().catch(console.error);
   const settingsTask=fetchSettings().catch(error=>console.error("settings",error));
 
   /*
@@ -3770,7 +3790,7 @@ async function initializeStore(){
     .on("postgres_changes",{event:"*",schema:"public",table:"categories"},()=>scheduleCatalogRefresh(300))
     .on("postgres_changes",{event:"*",schema:"public",table:"bundles"},()=>fetchBundles({silent:true}))
     .on("postgres_changes",{event:"*",schema:"public",table:"bundle_items"},()=>fetchBundles({silent:true}))
-    .on("postgres_changes",{event:"*",schema:"public",table:"settings"},async()=>{await fetchSettings();renderProducts()})
+    .on("postgres_changes",{event:"*",schema:"public",table:"settings"},async()=>{await Promise.allSettled([fetchSettings(),refreshPromoBlocks()]);renderProducts()})
     .on("postgres_changes",{event:"*",schema:"public",table:"notifications"},fetchNotifications)
     .on("postgres_changes",{event:"*",schema:"public",table:"reviews"},async()=>{await fetchReviews();if(currentCustomerPhone&&currentCustomerOrderNumber&&$("myOrdersModal").classList.contains("show"))await loadCustomerOrders()})
     .on("postgres_changes",{event:"*",schema:"public",table:"orders"},async()=>{if(currentCustomerPhone&&currentCustomerOrderNumber&&$("myOrdersModal").classList.contains("show"))await loadCustomerOrders()})
