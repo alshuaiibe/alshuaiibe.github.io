@@ -1375,7 +1375,10 @@ body:has(#giftModal.show){overflow:hidden}
 #productsArea .category-view-all:focus-visible{outline:2px solid var(--gold);outline-offset:2px;}
 #productsArea .ibraq-category-group{scroll-margin-top:120px;}
 </style>
-</head>
+<style>
+html,body{overflow-x:clip!important} .topbar{position:fixed!important;top:0;right:0;left:0;width:100%;z-index:50} body{padding-top:var(--fixed-header-height,110px)} html{scroll-padding-top:var(--fixed-header-height,110px)}
+#bundlesSection[hidden]{display:none!important} #bundlesSection:not([hidden]){display:block!important;width:min(1080px,calc(100% - 24px))!important;margin:18px auto 28px!important;padding:0!important} #bundlesRow{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;direction:rtl} .promo-slot{position:relative;overflow:hidden;border-radius:10px;aspect-ratio:1;background:var(--card)} .promo-wide{grid-column:1/-1;aspect-ratio:2.2} .promo-right{grid-column:1}.promo-left{grid-column:2}.promo-slot img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:0;transition:opacity .65s ease}.promo-slot img.active{opacity:1}@media(prefers-reduced-motion:reduce){.promo-slot img{transition:none}}
+</style></head>
 
 <body>
 <div id="storeSplash"><div class="splash-inner"><div class="splash-ring"></div><div class="splash-glow"></div><img id="splashLogo" alt="شعار المتجر"><div id="splashTextFallback">الشعيبي</div><div id="splashSubtitle" class="splash-subtitle">ALSHUAIIBE STORE</div></div></div>
@@ -1392,7 +1395,7 @@ body:has(#giftModal.show){overflow:hidden}
 <div class="header-side header-right"><button type="button" class="header-icon" aria-label="السلة" title="السلة" onclick="openCart()" ><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3h2l2.4 12h12l2-8H6"/><circle cx="9" cy="20" r="1"/><circle cx="18" cy="20" r="1"/></svg><span id="cartCount" class="cart-count">0</span></button><div class="header-notifications"><button type="button" class="header-icon round-btn" aria-label="الإشعارات" title="الإشعارات" onclick="toggleNotifications()" ><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4"/></svg><span id="notificationDot" class="notification-dot"></span></button><div id="notificationsPanel" class="notifications-panel"><h4 style="margin:0 0 9px">الإشعارات</h4><div id="notificationsList">لا توجد إشعارات.</div></div></div><button type="button" class="header-icon" aria-label="المفضلة" title="المفضلة" onclick="showFavorites()" id="favoriteNav"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.8 8.5c0 4-8.8 10-8.8 10s-8.8-6-8.8-10a4.8 4.8 0 0 1 8.8-2.6 4.8 4.8 0 0 1 8.8 2.6Z"/></svg></button></div>
 <div class="brand"><img id="headerStoreLogo" class="store-logo-img" alt="شعار المتجر"><div><div id="storeBrandName" class="brand-name">الشعيبي</div><div id="storeBrandEn" class="brand-en">ALSHUAIIBE STORE</div></div></div>
 <div class="header-side header-left"><button type="button" class="header-icon" aria-label="تتبع الطلب" title="تتبع الطلب" onclick="openMyOrders()" ><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3 7 9-4 9 4v10l-9 4-9-4Z M3 7l9 4 9-4 M12 11v10 M7.5 5l9 4"/></svg></button><button type="button" class="header-icon" aria-label="البحث" title="البحث" onclick="openHeaderSearch()" id="headerSearch"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="10.8" cy="10.8" r="6.8"/><path d="m16 16 4.5 4.5"/></svg></button></div>
-<nav class="main-nav" id="mainNav"><button class="active" onclick="goShop()">المتجر</button><button onclick="scrollSection('bundlesSection')">الباقات</button><button onclick="scrollSection('about')">من نحن</button></nav>
+<nav class="main-nav" id="mainNav"><button class="active" onclick="goShop()">المتجر</button><button onclick="scrollSection('bundlesSection')">الإعلانات</button><button onclick="scrollSection('about')">من نحن</button></nav>
 
 </div></header>
 
@@ -1402,11 +1405,7 @@ body:has(#giftModal.show){overflow:hidden}
 
 <div id="giftStrip" class="gift-launch"><button type="button" onclick="openGiftBuilder()" aria-label="صنع هدية"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="8" width="18" height="4" rx="1"/><path d="M5 12v9h14v-9M12 8v13M12 8H7.5A2.5 2.5 0 1 1 10 5.5L12 8Zm0 0h4.5A2.5 2.5 0 1 0 14 5.5L12 8Z"/></svg><span>صنع هدية</span></button></div>
 
-<!-- NEW: BUNDLES -->
-<section class="section" id="bundlesSection">
-  <div class="section-head"><h2>باقات الشعيبي</h2><div class="hint">اختيارات مجمّعة بعناية بسعر مميز</div></div>
-  <div id="bundlesRow" class="bundles-row"></div>
-</section>
+<section id="bundlesSection" hidden aria-label="إعلانات المتجر"><div id="bundlesRow"></div></section>
 
 <section class="section" id="shop">
   <div class="section-head"><h2>تشكيلتنا</h2><div id="categoryFilters" class="category-filters"></div></div>
@@ -1429,7 +1428,7 @@ body:has(#giftModal.show){overflow:hidden}
       <div class="footer-links">
         <button onclick="scrollSection('about')">من نحن</button>
         <button onclick="goShop()">المتجر</button>
-        <button onclick="scrollSection('bundlesSection')">العروض والباقات</button>
+        <button onclick="scrollSection('bundlesSection')">الإعلانات</button>
         <button onclick="openMyOrders()">متابعة الطلبات</button>
         <button onclick="openPolicy('returns')">سياسة الاستبدال والاسترجاع</button>
         <button onclick="openPolicy('privacy')">سياسة الخصوصية</button>
@@ -1655,6 +1654,7 @@ async function fetchSettings(){
   designSettings=docs.find(x=>x.id==="design")?.data||{};
   adSettings=docs.find(x=>x.id==="ads")?.data||{};
   giftSettings=docs.find(x=>x.id==="gifts")?.data||{};
+  promoSettings=docs.find(x=>x.id==="promo_blocks")?.data||{};
   applySettings();
 }
 function applyStoreIdentity(){
@@ -1665,6 +1665,7 @@ function applyStoreIdentity(){
   const sl=$("splashLogo"),sf=$("splashTextFallback");sl.style.width=splashLogoWidth+"px";if(splashLogoUrl){sl.src=splashLogoUrl;sl.style.display="block";sf.style.display="none"}else{sl.style.display="none";sf.style.display="block";sf.textContent=storeName}
   clearTimeout(window.__splashTimer);window.__splashTimer=setTimeout(()=>{$("storeSplash")?.classList.add("hide");setTimeout(()=>$("storeSplash")?.remove(),900)},splashDuration)
 }
+let promoSettings={};
 function applySettings(){
   const colors=designSettings.colors||generalSettings.colors||{},root=document.documentElement;
   ["cream","card","ink","gold"].forEach(k=>{if(colors[k])root.style.setProperty("--"+k,colors[k])});
@@ -1755,7 +1756,7 @@ function applySettings(){
   $("heroTitle").textContent=generalSettings.sloganTitle||"صُنعت لمن يبحث عن الاختلاف";$("aboutText").textContent=generalSettings.aboutText||(getStoreEyebrow()+"، وجهتك للمنتجات المختارة بعناية.");
   const es=generalSettings.enableSearch!==false,eo=generalSettings.enableSort!==false;$("headerSearch").style.display=es?"inline-flex":"none";$("searchWrap").style.display=es?"block":"none";$("sortWrap").style.display=eo?"block":"none";$("tools").style.display=(es||eo)?"flex":"none";$("favoriteNav").style.display=generalSettings.featureWish!==false?"inline-flex":"none";$("reviewsSection").style.display=generalSettings.featureReviews===false?"none":"block";
   $("giftStrip").style.display=giftSettings.enabled===false?"none":"flex";
-  applyStoreIdentity();applySEO();renderSocials();renderFooterInfo();renderCheckoutPaymentMethods();setupPWA();renderAdvertisement()
+  applyStoreIdentity();applySEO();renderSocials();renderFooterInfo();renderCheckoutPaymentMethods();setupPWA();renderAdvertisement();renderBundles()
 }
 function applySEO(){const title=generalSettings.seoTitle||getStoreEyebrow(),desc=generalSettings.seoDescription||generalSettings.sloganDesc||getStoreEyebrow();document.title=title+" | "+getStoreNameEn();$("metaDesc").setAttribute("content",desc);$("ogTitle").setAttribute("content",title);$("ogDesc").setAttribute("content",desc)}
 function renderSocials(){
@@ -2103,97 +2104,17 @@ function isBundleProduct(p){
          p.bundle===true || p.package===true || p.offer===true ||
          /(^|\s)(bundle|package|offer)(\s|$)/i.test(typeText);
 }
+let promoTimers=[];let promoSignature=null;
 function renderBundles(){
-  const section=$("bundlesSection");
-  const row=$("bundlesRow");
-  if(!section||!row)return;
-
-  section.style.display="block";
-
-  /*
-    المصدر الصحيح للباقات هو جدول bundles في لوحة الإدارة.
-    نبقي fallback القديم من products فقط إذا تعذر تحميل الجدول،
-    حتى لا تختفي الباقات بسبب خطأ صلاحيات مؤقت.
-  */
-  const list=bundlesLoaded
-    ? bundles
-    : products.filter(isBundleProduct);
-
-  if(!list.length){
-    row.innerHTML=`<div class="empty" style="padding:25px 10px">لا توجد باقات أو عروض متاحة حالياً.</div>`;
-    return;
-  }
-
-  row.innerHTML=list.map(bundle=>{
-    const fromBundlesTable=bundlesLoaded;
-
-    const regularPrice=Number(
-      fromBundlesTable
-        ? (bundle.regular_price??bundle.price??0)
-        : (bundle.price??0)
-    )||0;
-
-    const offerRaw=Number(
-      fromBundlesTable
-        ? (bundle.offer_price??bundle.sale_price??regularPrice)
-        : (regularPrice*(1-(Number(bundle.discount||0)/100)))
-    );
-
-    const offerPrice=Number.isFinite(offerRaw)?Math.max(0,offerRaw):regularPrice;
-    const stock=Math.max(0,Number(bundle.stock??0)||0);
-    const currency=storeCurrency();
-
-    const image=
-      bundle.image_url
-      ||bundle.image
-      ||(Array.isArray(bundle.images)?(bundle.images[0]||""):"");
-
-    const name=bundle.name||bundle.title||"باقة الشعيبي";
-    const description=bundle.description||"باقة مختارة بسعر مميز.";
-    const hasDiscount=regularPrice>offerPrice&&regularPrice>0;
-
-    /*
-      لا نغيّر آلية الطلب الحالية بشكل خطر:
-      إذا كانت الباقة القديمة عبارة عن product نستخدم quickAdd كما كانت.
-      أما باقات جدول bundles فنعرضها صحيحة من الإدارة، ولا نحولها
-      إلى product وهمي حتى لا تتخرب الأسعار/المخزون/الفاتورة.
-    */
-    const action=fromBundlesTable
-      ? `onclick="showBundleInfo('${escapeHTML(String(bundle.id||""))}')"`
-      : `onclick="quickAdd('${escapeHTML(String(bundle.id||""))}')"`;    
-
-    return `<article class="bundle-card" data-bundle-id="${escapeHTML(String(bundle.id||""))}">
-      ${image?`<img src="${escapeHTML(image)}" alt="${escapeHTML(name)}" loading="lazy">`:""}
-      <h3>${escapeHTML(name)}</h3>
-      <p>${escapeHTML(description)}</p>
-
-      <div class="price-row">
-        <span class="price">${offerPrice.toFixed(2)} ${escapeHTML(currency)}</span>
-        ${hasDiscount?`<span class="old-price">${regularPrice.toFixed(2)} ${escapeHTML(currency)}</span>`:""}
-      </div>
-
-      <div class="hint" style="text-align:center;margin-top:5px">
-        ${stock>0?`متوفر: ${stock}`:"نفدت الكمية"}
-      </div>
-
-      ${fromBundlesTable
-        ? `<div class="bundle-actions">
-             <button class="btn bundle-add-cart" ${stock<=0?"disabled":""}
-               onclick="addBundleToCart('${escapeHTML(String(bundle.id||""))}')">
-               ${stock<=0?"غير متوفر":"🛒 إضافة إلى السلة"}
-             </button>
-             <button class="btn bundle-details" ${stock<=0?"disabled":""}
-               onclick="showBundleInfo('${escapeHTML(String(bundle.id||""))}')">
-               تفاصيل الباقة
-             </button>
-           </div>`
-        : `<button class="btn" style="width:100%;margin-top:10px" ${stock<=0?"disabled":""} ${action}>
-             ${stock<=0?"غير متوفر":"أضف الباقة للسلة"}
-           </button>`}
-    </article>`;
-  }).join("");
+ const section=$("bundlesSection"),row=$("bundlesRow");
+ const slots=["wide","right","left"].map(k=>Array.isArray(promoSettings[k])?promoSettings[k].filter(v=>typeof v==="string"&&/^https:\/\//i.test(v)):[]);
+ const signature=JSON.stringify(slots);if(signature===promoSignature)return;promoSignature=signature;
+ promoTimers.forEach(clearInterval);promoTimers=[];row.replaceChildren();section.hidden=!slots.some(x=>x.length);
+ slots.forEach((urls,i)=>{if(!urls.length)return;const box=document.createElement("div");box.className="promo-slot promo-"+["wide","right","left"][i];row.append(box);
+ const imgs=urls.map((url,j)=>{const img=document.createElement("img");img.src=url;img.alt="إعلان المتجر";img.decoding="async";img.className=j===0?"active":"";box.append(img);return img;});
+ let index=0;if(imgs.length>1)promoTimers.push(setInterval(()=>{if(document.hidden)return;imgs[index].classList.remove("active");index=(index+1)%imgs.length;imgs[index].classList.add("active");},4500+i*500));
+ });
 }
-
 
 async function addBundleToCart(bundleId){
   const bundle=bundles.find(b=>String(b.id)===String(bundleId));
@@ -3676,5 +3597,4 @@ async function initializeStore(){
 }
 initializeStore();
 </script>
-</body>
-</html>
+<script>(()=>{const h=document.querySelector('.topbar');if(!h)return;const sync=()=>document.documentElement.style.setProperty('--fixed-header-height',h.getBoundingClientRect().height+'px');sync();window.addEventListener('resize',sync);if(window.ResizeObserver)new ResizeObserver(sync).observe(h);})();</script></body></html>
