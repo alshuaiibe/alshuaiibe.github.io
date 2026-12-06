@@ -623,6 +623,18 @@ main{max-width:1500px;margin:auto;padding:18px 14px 80px}.card{margin-bottom:16p
       <div><label>الفاتورة</label><select id="fontInvoice"></select></div>
     </div>
 
+    <div class="card" style="border:1px solid #a9793c">
+      <h3>البطاقة المعلقة التفاعلية</h3>
+      <label><input id="hbEnabled" type="checkbox" style="width:auto"> إظهار البطاقة في المتجر</label>
+      <label for="hbText">النص البديل عند عدم توفر الصورة</label><input id="hbText" maxlength="60">
+      <label for="hbUrl">رابط الصورة (اختياري)</label><input id="hbUrl" type="url" dir="ltr">
+      <label for="hbFile">رفع صورة البطاقة (حتى 5 MB)</label><input id="hbFile" type="file" accept="image/png,image/jpeg,image/webp">
+      <button type="button" class="btn" id="hbClear">إزالة الصورة المخصصة</button>
+      <div style="height:230px;display:grid;justify-items:center;align-content:start;overflow:hidden;background:#eee8dc;border-radius:12px;margin:12px 0">
+        <div style="width:16px;height:44px;background:repeating-linear-gradient(#222 0 12px,#b58a49 12px 24px)"></div>
+        <div id="hbPreview" style="width:128px;height:174px;background:white;border-radius:12px;padding:10px;box-shadow:0 8px 18px #0003;display:grid;place-items:center;overflow:hidden"><img id="hbImage" alt="معاينة البطاقة" style="width:100%;height:100%;object-fit:contain" hidden><span id="hbLabel"></span></div>
+      </div><p class="note">احفظ التصميم والخطوط أدناه لنشر البطاقة. عند إزالة الصورة يستخدم المتجر شعاره.</p>
+    </div>
     <div class="actions">
       <button id="saveDesignButton" class="btn gold" onclick="saveDesignSettings()">حفظ التصميم والخطوط</button>
     </div>
@@ -3496,11 +3508,35 @@ function updateProductSizePreview(){
     previewWidth+"px";
 }
 
+let hbObject=null;
+function hbPreview(){
+  if(hbObject){URL.revokeObjectURL(hbObject);hbObject=null;}
+  const f=$("hbFile").files[0], img=$("hbImage"), label=$("hbLabel");
+  label.textContent=$("hbText").value||generalSettings.storeName||"الشعيبي";
+  img.hidden=true;label.hidden=false;img.removeAttribute("src");
+  let url=$("hbUrl").value.trim()||generalSettings.logoUrl||"";
+  if(f){if(!hbValid(f))return;url=hbObject=URL.createObjectURL(f);}
+  else if(url){try{const u=new URL(url,location.href);if(!["http:","https:"].includes(u.protocol))return;url=u.href;}catch{return;}}
+  img.onload=()=>{img.hidden=false;label.hidden=true;};img.onerror=()=>{img.hidden=true;label.hidden=false;};
+  if(url)img.src=url;
+}
+function hbValid(f){return ["image/png","image/jpeg","image/webp"].includes(f.type)&&f.size>0&&f.size<=5*1024*1024;}
+function hbFill(){const c=designSettings.hangingBadge||{};$("hbEnabled").checked=c.enabled!==false;$("hbText").value=c.text||"";$("hbUrl").value=c.imageUrl||"";$("hbFile").value="";hbPreview();}
+$("hbFile").addEventListener("change",()=>{const f=$("hbFile").files[0];if(f&&!hbValid(f)){alert("اختر صورة PNG أو JPEG أو WebP بحجم لا يتجاوز 5 MB");$("hbFile").value="";}hbPreview();});
+for(const id of ["hbText","hbUrl"])$(id).addEventListener("input",hbPreview);
+$("hbClear").addEventListener("click",()=>{$("hbFile").value="";$("hbUrl").value="";hbPreview();});
+
 async function saveDesignSettings(){
   const button=$("saveDesignButton");
   button.disabled=true;
 
   try{
+    if(!await isAdmin())throw new Error("صلاحيات الإدارة مطلوبة");
+    let badgeUrl=$("hbUrl").value.trim();
+    const badgeFile=$("hbFile").files[0];
+    if(badgeFile){if(!hbValid(badgeFile))throw new Error("صورة البطاقة غير صالحة");badgeUrl=await uploadMediaFile(badgeFile,"design");}
+    if(badgeUrl){const u=new URL(badgeUrl);if(!["https:","http:"].includes(u.protocol))throw new Error("رابط الصورة غير صالح");}
+    const hangingBadge={...(designSettings.hangingBadge||{}),enabled:$("hbEnabled").checked,imageUrl:badgeUrl,text:$("hbText").value.trim().slice(0,60)};
     let backgroundUrl=$("designBackgroundUrl").value.trim();
 
     const file=$("designBackgroundFile").files?.[0];
@@ -3539,6 +3575,7 @@ async function saveDesignSettings(){
       cardWidthTablet:Number($("designCardTablet").value||220),
       cardWidthMobile:Number($("designCardMobile").value||280),
 
+      hangingBadge,
       productFont:$("fontProductNames").value,
       backgroundUrl,
       fonts
@@ -3546,6 +3583,7 @@ async function saveDesignSettings(){
 
     await saveSetting("design",next);
     designSettings=next;
+    hbFill();
     $("designBackgroundFile").value="";
     $("designBackgroundUrl").value=backgroundUrl;
     toast("تم حفظ التصميم والخطوط ✓");
@@ -3874,6 +3912,7 @@ async function updatePromo(key,action,index,files){
 }
 
 function fillSimpleSettings(){
+ hbFill();
  renderPromoEditor();
   $("setStoreCurrency").value=storeCurrency();
   $("setStoreName").value=generalSettings.storeName||"الشعيبي";
