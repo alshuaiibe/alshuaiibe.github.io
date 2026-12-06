@@ -1444,6 +1444,12 @@ body{padding-bottom:calc(86px + env(safe-area-inset-bottom,0px))}
 #cartDrawer.wa-cart .wa-cart-layout{padding-bottom:var(--store-nav-space)}
 .modal:not(#productModal){max-height:calc(100dvh - var(--store-nav-space) - 24px);top:calc((100dvh - var(--store-nav-space))/2)}
 #storeFloatActions[data-screen="productModal"]{bottom:calc(var(--store-nav-space) + 70px)}
+</style><style>
+#hangBadge{position:relative;max-width:1100px;margin:0 auto; height:285px;overflow:hidden;isolation:isolate;direction:ltr;}
+#hangBadge[hidden]{display:none!important}#hangBadge .hb-anchor{position:absolute;left:50%;top:0;width:24px;height:12px;background:#252525;border-radius:0 0 6px 6px;transform:translateX(-50%);z-index:2}
+#hangBadge .hb-rope{position:absolute;left:50%;top:5px;width:18px;height:80px;transform-origin:50% 0;background:repeating-linear-gradient(0deg,#222 0 12px,#b58a49 12px 26px);border-radius:4px;pointer-events:none}
+#hangBadge .hb-card{position:absolute;left:50%;top:0;width:128px;height:174px;padding:15px 9px 9px;border:1px solid #ddd;border-radius:12px;background:#fff;color:#252525;box-shadow:0 12px 22px #0003;touch-action:none;cursor:grab;user-select:none;transform-origin:50% 0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;will-change:transform;font:700 16px Tajawal,sans-serif}
+#hangBadge .hb-card:active{cursor:grabbing}#hangBadge .hb-slot{position:absolute;top:6px;left:50%;transform:translateX(-50%);width:25px;height:5px;border-radius:5px;background:#333}#hangBadge img{width:100%;height:100%;object-fit:contain;border-radius:6px;pointer-events:none}#hangBadge img[hidden],#hangBadge .hb-label[hidden]{display:none!important}#hangBadge .hb-hint{position:absolute;bottom:3px;left:0;right:0;text-align:center;font-size:11px;opacity:.65;pointer-events:none}#hangBadge .hb-card:focus-visible{outline:3px solid #b58a49;outline-offset:4px}
 </style></head>
 
 <body>
@@ -1467,6 +1473,7 @@ body{padding-bottom:calc(86px + env(safe-area-inset-bottom,0px))}
 
 <section class="slogan-strip" aria-label="شعار المتجر"><div id="heroTitle">صُنعت لمن يبحث عن الاختلاف</div></section>
 
+<section id="hangBadge" aria-label="بطاقة المتجر التفاعلية"><div class="hb-anchor"></div><div class="hb-rope"></div><button type="button" class="hb-card" aria-label="حرّك البطاقة بالسحب أو بأسهم لوحة المفاتيح"><span class="hb-slot"></span><img alt="صورة بطاقة المتجر" hidden draggable="false"><span class="hb-label">الشعيبي</span></button><div class="hb-hint" dir="rtl">اسحب البطاقة وحرّرها</div></section>
 <section id="adSection" class="ad-section"><a id="adLink" target="_blank" rel="noopener noreferrer"><div id="adWrap" class="ad-wrap"></div></a></section>
 
 <div id="giftStrip" class="gift-launch"><button type="button" onclick="openGiftBuilder()" aria-label="صنع هدية"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="8" width="18" height="4" rx="1"/><path d="M5 12v9h14v-9M12 8v13M12 8H7.5A2.5 2.5 0 1 1 10 5.5L12 8Zm0 0h4.5A2.5 2.5 0 1 0 14 5.5L12 8Z"/></svg><span>صنع هدية</span></button></div>
@@ -3814,4 +3821,16 @@ function refresh(){pending=false;const screen=visibleScreen();if(screen!==active
 function schedule(){if(!pending){pending=true;requestAnimationFrame(refresh);}}
 window.addEventListener('scroll',e=>{if(e.target instanceof Element)last=e.target;schedule();},{capture:true,passive:true});window.addEventListener('resize',schedule,{passive:true});up.addEventListener('click',()=>{const el=target(visibleScreen());const behavior=matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth';if(el===document.scrollingElement)window.scrollTo({top:0,behavior});else el?.scrollTo({top:0,behavior});});
 const observer=new MutationObserver(schedule);document.querySelectorAll('.modal,.drawer').forEach(e=>observer.observe(e,{attributes:true,attributeFilter:['class']}));window.addEventListener('load',schedule);window.addEventListener('store-float-settings',schedule);schedule();})();
+</script><script>
+(()=>{const root=document.getElementById('hangBadge'),card=root.querySelector('button'),rope=root.querySelector('.hb-rope'),img=root.querySelector('img'),label=root.querySelector('.hb-label');
+const reduced=matchMedia('(prefers-reduced-motion: reduce)');let a=.16,v=0,drag=null,frame=0,last=0;const L=80,clamp=(n,min,max)=>Math.max(min,Math.min(max,n));
+function draw(){const x=Math.sin(a)*L,y=Math.cos(a)*L;rope.style.transform=`translateX(-50%) rotate(${-a}rad)`;card.style.transform=`translate(${x-64}px,${y+5}px) rotate(${-a*.85}rad)`;}
+function tick(t){frame=0;const dt=Math.min(.032,(t-(last||t))/1000);last=t;if(!drag){v+=(-22*Math.sin(a)-2.5*v)*dt;a+=v*dt;if(Math.abs(a)+Math.abs(v)<.003){a=v=0;draw();last=0;return;}}draw();if(!root.hidden&&!drag)frame=requestAnimationFrame(tick);}
+function start(){if(!frame&&!root.hidden){last=0;frame=requestAnimationFrame(tick);}}
+card.addEventListener('pointerdown',e=>{if(drag||e.button!==0)return;card.setPointerCapture(e.pointerId);drag={id:e.pointerId,x:e.clientX,a,t:performance.now()};v=0;if(frame)cancelAnimationFrame(frame);frame=0;});
+card.addEventListener('pointermove',e=>{if(!drag||drag.id!==e.pointerId)return;const t=performance.now(),next=clamp(drag.a+(e.clientX-drag.x)/100,-1.25,1.25);v=clamp((next-a)/Math.max(.016,(t-drag.t)/1000),-7,7);drag.t=t;a=next;draw();});
+function release(e){if(!drag||drag.id!==e.pointerId)return;if(performance.now()-drag.t>100)v=0;drag=null;if(reduced.matches){a=v=0;draw();}else start();}
+['pointerup','pointercancel','lostpointercapture'].forEach(n=>card.addEventListener(n,release));card.addEventListener('keydown',e=>{if(!['ArrowLeft','ArrowRight','Enter',' '].includes(e.key))return;e.preventDefault();a=clamp(a+(e.key==='ArrowLeft'?-.35:.35),-1.25,1.25);v=0;draw();if(!reduced.matches)start();});
+function sync(){const cfg=designSettings.hangingBadge||{};root.hidden=cfg.enabled===false;if(root.hidden){if(frame)cancelAnimationFrame(frame);frame=0;return;}label.textContent=String(cfg.text||getStoreName()).slice(0,60);let url=String(cfg.imageUrl||getStoreLogo()||'');try{const u=new URL(url,location.href);if(!['https:','http:'].includes(u.protocol)||!url)throw Error();url=u.href;}catch{url='';}img.onload=()=>{img.hidden=false;label.hidden=true;};img.onerror=()=>{img.hidden=true;label.hidden=false;};if(url){if(img.getAttribute('src')!==url){img.hidden=true;label.hidden=false;img.src=url;}}else{img.removeAttribute('src');img.hidden=true;label.hidden=false;}draw();if(!reduced.matches)start();}
+window.addEventListener('store-float-settings',sync);sync();})();
 </script></body></html>
