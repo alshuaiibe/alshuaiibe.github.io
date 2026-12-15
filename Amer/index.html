@@ -380,15 +380,21 @@ main{max-width:1500px;margin:auto;padding:18px 14px 80px}.card{margin-bottom:16p
 <section id="coupons" class="page hidden">
 <div class="card"><h2>الكوبونات</h2>
 <div class="grid3">
-<div><label>الكود</label><input id="cpCode"></div><div><label>نوع الخصم</label><select id="cpType"><option value="percentage">نسبة</option><option value="fixed">مبلغ ثابت</option></select></div>
+<div><label>طريقة الإضافة</label><select id="cpMode" onchange="updateCouponBulk()"><option value="single">كوبون واحد</option><option value="bulk">إضافة جماعية</option></select></div><div><label>نوع الخصم</label><select id="cpType"><option value="percentage">نسبة</option><option value="fixed">مبلغ ثابت</option></select></div>
 <div><label>القيمة</label><input id="cpValue" type="number"></div><div><label>الحد الأدنى</label><input id="cpMin" type="number"></div><div><label>أقصى خصم</label><input id="cpMax" type="number"></div><div><label>تاريخ الانتهاء</label><input id="cpExpiry" type="date"></div>
+</div>
+<div id="cpSingleBox" style="margin:12px 0"><label for="cpCode">الكود</label><input id="cpCode" dir="ltr" oninput="updateCouponBulk()" placeholder="VIP2026"></div>
+<div id="cpBulkBox" hidden style="margin:12px 0;padding:14px;border:1px solid var(--line);border-radius:14px">
+<h3>إضافة قسائم بالجملة</h3><p class="note">الصق الأكواد من Excel أو أي قائمة، كل كود في سطر أو افصل بينها بفاصلة أو مسافة. ستُطبق الإعدادات أعلاه على جميع الأكواد الجديدة.</p>
+<textarea id="cpBulkCodes" dir="ltr" rows="7" style="width:100%;font-family:monospace" oninput="updateCouponBulk()" placeholder="VIP001&#10;VIP002&#10;VIP003"></textarea>
+<div id="cpBulkSummary" class="note" role="status" aria-live="polite"></div>
 </div>
 <div class="check-row"><input id="cpFirst" type="checkbox"><label for="cpFirst">لأول طلب فقط</label></div>
 <h3 style="margin-bottom:6px">🏷️ يُطبق الكوبون على</h3>
 <div class="check-row"><input id="cpAllCategories" type="checkbox" checked onchange="toggleCouponCategoryScope()"><label for="cpAllCategories">جميع الأقسام</label></div>
 <div id="cpCategoriesBox" class="grid3" style="padding:12px;border:1px solid var(--line);border-radius:14px;background:#fff;margin-bottom:12px"></div>
 <p class="note">ألغِ «جميع الأقسام» ثم اختر قسمًا أو أكثر. الخصم سيُطبق فقط على منتجات الأقسام المحددة.</p>
-<button class="btn" onclick="saveCoupon()">إضافة كوبون</button></div><div id="couponList" class="card"></div>
+<button id="cpSaveBtn" class="btn" onclick="saveCoupon()">إضافة كوبون</button><div id="cpSaveStatus" class="note" role="status" aria-live="polite"></div></div><div id="couponList" class="card"></div>
 </section>
 
 <section id="customers" class="page hidden"><div class="card"><h2>العملاء</h2><div class="table"><table><thead><tr><th>العميل</th><th>الهاتف</th><th>الطلبات</th><th>مرات الشراء</th><th>إجمالي المشتريات</th><th>آخر طلب</th></tr></thead><tbody id="customersBody"></tbody></table></div></div></section>
@@ -2863,18 +2869,58 @@ function toggleCouponCategoryScope(){
  document.querySelectorAll(".cp-category-check").forEach(x=>{x.disabled=all;if(all)x.checked=false});
 }
 function selectedCouponCategories(){return Array.from(document.querySelectorAll(".cp-category-check:checked")).map(x=>x.value)}
+let couponSaving=false;
+function couponInputStats(existing=coupons){
+ const bulk=$("cpMode").value==="bulk";
+ const raw=bulk?$("cpBulkCodes").value.split(/[\s,،;؛]+/):[$("cpCode").value];
+ const codes=raw.map(x=>x.trim().toUpperCase()).filter(Boolean);
+ const unique=[...new Set(codes)];
+ const known=new Set(existing.map(c=>String(c.code||"").trim().toUpperCase()));
+ const fresh=unique.filter(c=>!known.has(c));
+ return {codes,unique,fresh,duplicates:codes.length-unique.length,existing:unique.length-fresh.length};
+}
+function updateCouponBulk(){
+ const bulk=$("cpMode").value==="bulk";
+ $("cpSingleBox").hidden=bulk;$("cpBulkBox").hidden=!bulk;
+ const t=couponInputStats();
+ $("cpBulkSummary").textContent=`المدخلة: ${t.codes.length} | الجديدة: ${t.fresh.length} | المكررة في القائمة: ${t.duplicates} | الموجودة مسبقاً: ${t.existing}`;
+ $("cpSaveBtn").textContent=bulk?`إضافة وتفعيل ${t.fresh.length} كوبون`:"إضافة كوبون";
+ $("cpSaveBtn").disabled=couponSaving||!t.fresh.length;
+}
 async function saveCoupon(){
+ if(couponSaving)return;
  const allCategories=$("cpAllCategories")?.checked!==false;
  const selected=selectedCouponCategories();
  if(!allCategories&&!selected.length)return toast("اختر قسمًا واحدًا على الأقل");
- const row={code:$("cpCode").value.trim().toUpperCase(),discount_type:$("cpType").value,value:Number($("cpValue").value||0),min_order:Number($("cpMin").value||0),max_discount:$("cpMax").value?Number($("cpMax").value):null,expires_at:$("cpExpiry").value||null,first_order_only:$("cpFirst").checked,is_active:true,applicable_categories:allCategories?null:selected};
- if(!row.code)return toast("اكتب الكود");
- const{error}=await db.from("coupons").insert(row);if(error)return alert(error.message);
- $("cpCode").value="";$("cpValue").value="";$("cpMin").value="";$("cpMax").value="";$("cpExpiry").value="";$("cpFirst").checked=false;$("cpAllCategories").checked=true;renderCouponCategoryChoices();
- toast("تمت إضافة الكوبون ✓");await loadAll();
+ const row={discount_type:$("cpType").value,value:Number($("cpValue").value||0),min_order:Number($("cpMin").value||0),max_discount:$("cpMax").value?Number($("cpMax").value):null,expires_at:$("cpExpiry").value||null,first_order_only:$("cpFirst").checked,is_active:true,applicable_categories:allCategories?null:selected};
+ if(!Number.isFinite(row.value)||row.value<=0||(row.discount_type==="percentage"&&row.value>100))return toast("أدخل قيمة خصم صحيحة");
+ if(!Number.isFinite(row.min_order)||row.min_order<0||(row.max_discount!==null&&(!Number.isFinite(row.max_discount)||row.max_discount<=0)))return toast("تحقق من حدود الخصم");
+ const initial=couponInputStats();if(!initial.codes.length)return toast("اكتب الكود");
+ couponSaving=true;updateCouponBulk();
+ const status=$("cpSaveStatus");status.textContent="جارٍ التحقق والحفظ…";
+ const fields=Array.from(document.querySelectorAll("#coupons input,#coupons select,#coupons textarea"));
+ const states=fields.map(x=>x.disabled);fields.forEach(x=>x.disabled=true);
+ try{
+  const existing=[];
+  for(let offset=0;;offset+=500){
+   const {data,error}=await db.from("coupons").select("code").order("id").range(offset,offset+499);
+   if(error)throw error;existing.push(...(data||[]));if(!data||data.length<500)break;
+  }
+  const t=couponInputStats(existing);
+  if(!t.fresh.length){status.textContent="جميع الأكواد موجودة مسبقاً؛ لم يتم تعديلها.";return;}
+  if(t.fresh.length>1000){status.textContent="الحد الأقصى 1000 كوبون في الدفعة الواحدة.";return;}
+  const {error}=await db.from("coupons").insert(t.fresh.map(code=>({...row,code})));
+  if(error)throw error;
+  $("cpCode").value="";$("cpBulkCodes").value="";
+  status.textContent=`تمت إضافة وتفعيل ${t.fresh.length} كوبون بنجاح. تم تجاوز ${t.duplicates+t.existing} كود مكرر.`;
+  toast("تم حفظ الكوبونات ✓");
+  try{await loadAll();}catch(e){status.textContent+=" تعذر تحديث القائمة؛ أعد تحميل الصفحة.";}
+ }catch(e){status.textContent="تعذر تأكيد الحفظ: "+(e.message||String(e))+". تحقق من القائمة قبل إعادة المحاولة.";}
+ finally{fields.forEach((x,i)=>x.disabled=states[i]);couponSaving=false;toggleCouponCategoryScope();updateCouponBulk();}
 }
 function renderCoupons(){
  renderCouponCategoryChoices();
+ updateCouponBulk();
  $("couponList").innerHTML=coupons.map(c=>{const scope=Array.isArray(c.applicable_categories)&&c.applicable_categories.length?c.applicable_categories.join("، "):"جميع الأقسام";return `<div class="order-card"><div class="order-card-head"><div><strong>${esc(c.code)}</strong> · ${c.discount_type==="percentage"?c.value+"%":money(c.value)}<div class="note">يُطبق على: <strong>${esc(scope)}</strong></div></div><button class="btn red sm" onclick="removeRow('coupons','${c.id}')">حذف</button></div></div>`}).join("")||"لا توجد كوبونات."
 }
 function renderCustomers(){$("customersBody").innerHTML=customers.map(c=>`<tr><td>${esc(c.name||"عميل")}</td><td>${esc(c.phone||"")}</td><td>${Number(c.total_orders||0)}</td><td>${Number(c.purchase_count||0)}</td><td>${money(c.lifetime_value)}</td><td>${formatDate(c.last_order_at)}</td></tr>`).join("")}
